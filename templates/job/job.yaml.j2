@@ -1,0 +1,43 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ app_name }}-{{ job_id }}
+  namespace: {{ workspace }}
+  labels:
+    app: {{ app_name }}
+    job-id: {{ job_id }}
+    managed-by: truefoundry
+spec:
+  backoffLimit: {{ job_backoff_limit | default(3) }}
+  template:
+    metadata:
+      labels:
+        app: {{ app_name }}
+        job-id: {{ job_id }}
+    spec:
+      restartPolicy: {{ job_restart_policy | default("Never") }}
+      containers:
+      - name: {{ app_name }}
+        image: {{ image_registry }}/{{ image_repository }}:{{ image_tag }}
+        imagePullPolicy: {{ image_pull_policy }}
+        {% if env_vars %}
+        env:
+        {% for env in env_vars %}
+        - name: {{ env.name }}
+          value: "{{ env.value }}"
+        {% endfor %}
+        {% endif %}
+        {% if job_command %}
+        command: {{ job_command }}
+        {% endif %}
+        {% if job_args %}
+        args: {{ job_args }}
+        {% endif %}
+        resources:
+          requests:
+            cpu: {{ resources_requests_cpu }}
+            memory: {{ resources_requests_memory }}
+          limits:
+            cpu: {{ resources_limits_cpu }}
+            memory: {{ resources_limits_memory }}
+

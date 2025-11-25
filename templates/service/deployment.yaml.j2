@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ app_name }}
+  namespace: {{ workspace }}
+  labels:
+    app: {{ app_name }}
+    managed-by: truefoundry
+    version: {{ image_tag }}
+spec:
+  replicas: {{ replicas }}
+  selector:
+    matchLabels:
+      app: {{ app_name }}
+  template:
+    metadata:
+      labels:
+        app: {{ app_name }}
+        version: {{ image_tag }}
+    spec:
+      containers:
+      - name: {{ app_name }}
+        image: {{ image_registry }}/{{ image_repository }}:{{ image_tag }}
+        imagePullPolicy: {{ image_pull_policy }}
+        ports:
+        - containerPort: {{ service_port }}
+          name: http
+        {% if env_vars %}
+        env:
+        {% for env in env_vars %}
+        - name: {{ env.name }}
+          value: "{{ env.value }}"
+        {% endfor %}
+        {% endif %}
+        resources:
+          requests:
+            cpu: {{ resources_requests_cpu }}
+            memory: {{ resources_requests_memory }}
+          limits:
+            cpu: {{ resources_limits_cpu }}
+            memory: {{ resources_limits_memory }}
+        {% if health_check_enabled %}
+        livenessProbe:
+          httpGet:
+            path: {{ liveness_probe_path }}
+            port: {{ liveness_probe_port }}
+          initialDelaySeconds: {{ liveness_probe_initial_delay }}
+          periodSeconds: {{ liveness_probe_period }}
+        readinessProbe:
+          httpGet:
+            path: {{ readiness_probe_path }}
+            port: {{ readiness_probe_port }}
+          initialDelaySeconds: {{ readiness_probe_initial_delay }}
+          periodSeconds: {{ readiness_probe_period }}
+        {% endif %}
+

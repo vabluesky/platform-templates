@@ -1,0 +1,29 @@
+{% if ingress_enabled %}
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: {{ app_name }}
+  namespace: {{ workspace }}
+  labels:
+    app: {{ app_name }}
+    managed-by: truefoundry
+spec:
+  hosts:
+  - "{{ ingress_hostname }}"
+  gateways:
+  {% if ingress_type == "private" %}
+  - istio-system/private-gateway
+  {% elif ingress_type == "public" %}
+  - istio-system/public-gateway
+  {% endif %}
+  http:
+  - match:
+    - uri:
+        prefix: "{{ ingress_path }}"
+    route:
+    - destination:
+        host: {{ app_name }}.{{ workspace }}.svc.cluster.local
+        port:
+          number: 80
+{% endif %}
+
